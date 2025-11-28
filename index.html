@@ -1,0 +1,327 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>精美網頁計算機</title>
+    <style>
+        /* CSS 樣式設定 */
+        :root {
+            --bg-color: #1a1a1a;
+            --calc-bg: #2d2d2d;
+            --screen-bg: #000000;
+            --text-color: #ffffff;
+            --btn-color: #3d3d3d;
+            --btn-hover: #4d4d4d;
+            --operator-color: #ff9f0a;
+            --operator-hover: #ffb540;
+            --function-color: #a5a5a5;
+            --function-text: #000000;
+            --shadow: 0 10px 25px rgba(0,0,0,0.5);
+        }
+
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+        }
+
+        body {
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            min-height: 100vh;
+            background-color: var(--bg-color);
+        }
+
+        .calculator {
+            width: 100%;
+            max-width: 320px;
+            background-color: var(--calc-bg);
+            border-radius: 20px;
+            padding: 20px;
+            box-shadow: var(--shadow);
+            display: flex;
+            flex-direction: column;
+            gap: 15px;
+        }
+
+        /* 顯示螢幕區域 */
+        .screen-container {
+            background-color: var(--screen-bg);
+            border-radius: 10px;
+            padding: 20px;
+            text-align: right;
+            display: flex;
+            flex-direction: column;
+            justify-content: flex-end;
+            height: 100px;
+            overflow: hidden;
+        }
+
+        .previous-operand {
+            color: rgba(255, 255, 255, 0.6);
+            font-size: 1rem;
+            min-height: 1.2rem;
+            margin-bottom: 5px;
+            word-wrap: break-word;
+            word-break: break-all;
+        }
+
+        .current-operand {
+            color: var(--text-color);
+            font-size: 2.5rem;
+            font-weight: 500;
+            word-wrap: break-word;
+            word-break: break-all;
+        }
+
+        /* 按鈕網格 */
+        .buttons-grid {
+            display: grid;
+            grid-template-columns: repeat(4, 1fr);
+            gap: 12px;
+        }
+
+        button {
+            border: none;
+            outline: none;
+            background-color: var(--btn-color);
+            color: var(--text-color);
+            font-size: 1.25rem;
+            border-radius: 50%;
+            cursor: pointer;
+            aspect-ratio: 1; /* 保持圓形 */
+            transition: all 0.2s ease;
+            user-select: none;
+            -webkit-tap-highlight-color: transparent;
+        }
+
+        button:hover {
+            background-color: var(--btn-hover);
+            transform: scale(1.05);
+        }
+
+        button:active {
+            transform: scale(0.95);
+        }
+
+        /* 特殊按鈕樣式 */
+        .span-two {
+            grid-column: span 2;
+            border-radius: 35px; /* 橢圓形 */
+            aspect-ratio: auto;
+        }
+
+        .btn-operator {
+            background-color: var(--operator-color);
+            font-weight: bold;
+            font-size: 1.5rem;
+        }
+
+        .btn-operator:hover {
+            background-color: var(--operator-hover);
+        }
+
+        .btn-function {
+            background-color: var(--function-color);
+            color: var(--function-text);
+            font-weight: 600;
+        }
+
+        .btn-function:hover {
+            background-color: #d4d4d2;
+        }
+
+        /* 手機適配 */
+        @media (max-height: 600px) {
+            .calculator {
+                height: 100vh;
+                max-width: 100%;
+                border-radius: 0;
+                justify-content: center;
+            }
+        }
+    </style>
+</head>
+<body>
+
+    <div class="calculator">
+        <div class="screen-container">
+            <div class="previous-operand" id="previous-operand"></div>
+            <div class="current-operand" id="current-operand">0</div>
+        </div>
+        <div class="buttons-grid">
+            <button class="btn-function" onclick="clearDisplay()">AC</button>
+            <button class="btn-function" onclick="deleteNumber()">DEL</button>
+            <button class="btn-function" onclick="chooseOperation('%')">%</button>
+            <button class="btn-operator" onclick="chooseOperation('/')">÷</button>
+            
+            <button onclick="appendNumber('7')">7</button>
+            <button onclick="appendNumber('8')">8</button>
+            <button onclick="appendNumber('9')">9</button>
+            <button class="btn-operator" onclick="chooseOperation('*')">×</button>
+            
+            <button onclick="appendNumber('4')">4</button>
+            <button onclick="appendNumber('5')">5</button>
+            <button onclick="appendNumber('6')">6</button>
+            <button class="btn-operator" onclick="chooseOperation('-')">−</button>
+            
+            <button onclick="appendNumber('1')">1</button>
+            <button onclick="appendNumber('2')">2</button>
+            <button onclick="appendNumber('3')">3</button>
+            <button class="btn-operator" onclick="chooseOperation('+')">+</button>
+            
+            <button class="span-two" onclick="appendNumber('0')">0</button>
+            <button onclick="appendNumber('.')">.</button>
+            <button class="btn-operator" onclick="compute()">=</button>
+        </div>
+    </div>
+
+    <script>
+        // JavaScript 邏輯
+        let currentOperand = '0';
+        let previousOperand = '';
+        let operation = undefined;
+        let shouldResetScreen = false;
+
+        const currentOperandTextElement = document.getElementById('current-operand');
+        const previousOperandTextElement = document.getElementById('previous-operand');
+
+        // 輸入數字
+        function appendNumber(number) {
+            if (currentOperand === '0' && number !== '.') {
+                currentOperand = '';
+            }
+            if (shouldResetScreen) {
+                currentOperand = '';
+                shouldResetScreen = false;
+            }
+            if (number === '.' && currentOperand.includes('.')) return;
+            currentOperand = currentOperand.toString() + number.toString();
+            updateDisplay();
+        }
+
+        // 選擇運算符
+        function chooseOperation(op) {
+            if (currentOperand === '') return;
+            if (previousOperand !== '') {
+                compute();
+            }
+            operation = op;
+            previousOperand = currentOperand;
+            shouldResetScreen = true;
+            updateDisplay();
+        }
+
+        // 計算結果
+        function compute() {
+            let computation;
+            const prev = parseFloat(previousOperand);
+            const current = parseFloat(currentOperand);
+            if (isNaN(prev) || isNaN(current)) return;
+            
+            switch (operation) {
+                case '+':
+                    computation = prev + current;
+                    break;
+                case '-':
+                    computation = prev - current;
+                    break;
+                case '*':
+                    computation = prev * current;
+                    break;
+                case '/':
+                    if (current === 0) {
+                        alert("不能除以零！");
+                        clearDisplay();
+                        return;
+                    }
+                    computation = prev / current;
+                    break;
+                case '%':
+                    computation = prev % current;
+                    break;
+                default:
+                    return;
+            }
+            
+            // 處理浮點數精度問題 (例如 0.1 + 0.2)
+            computation = Math.round(computation * 100000000) / 100000000;
+            
+            currentOperand = computation;
+            operation = undefined;
+            previousOperand = '';
+            shouldResetScreen = true; // 計算後下一次輸入會重置螢幕
+            updateDisplay();
+        }
+
+        // 更新螢幕顯示
+        function updateDisplay() {
+            currentOperandTextElement.innerText = getDisplayNumber(currentOperand);
+            if (operation != null) {
+                // 將運算符號轉換為顯示符號
+                const displayOp = operation === '/' ? '÷' : operation === '*' ? '×' : operation;
+                previousOperandTextElement.innerText = `${getDisplayNumber(previousOperand)} ${displayOp}`;
+            } else {
+                previousOperandTextElement.innerText = '';
+            }
+        }
+
+        // 格式化數字 (加上千分位逗號)
+        function getDisplayNumber(number) {
+            const stringNumber = number.toString();
+            const integerDigits = parseFloat(stringNumber.split('.')[0]);
+            const decimalDigits = stringNumber.split('.')[1];
+            let integerDisplay;
+            if (isNaN(integerDigits)) {
+                integerDisplay = '';
+            } else {
+                integerDisplay = integerDigits.toLocaleString('en', { maximumFractionDigits: 0 });
+            }
+            if (decimalDigits != null) {
+                return `${integerDisplay}.${decimalDigits}`;
+            } else {
+                return integerDisplay;
+            }
+        }
+
+        // 清除所有內容 (AC)
+        function clearDisplay() {
+            currentOperand = '0';
+            previousOperand = '';
+            operation = undefined;
+            updateDisplay();
+        }
+
+        // 刪除最後一個數字 (DEL)
+        function deleteNumber() {
+            if (shouldResetScreen) return;
+            if (currentOperand === '0') return;
+            
+            currentOperand = currentOperand.toString().slice(0, -1);
+            if (currentOperand === '' || currentOperand === '-') {
+                currentOperand = '0';
+            }
+            updateDisplay();
+        }
+
+        // 鍵盤支援
+        document.addEventListener('keydown', (e) => {
+            if (e.key >= 0 && e.key <= 9) appendNumber(e.key);
+            if (e.key === '.') appendNumber('.');
+            if (e.key === '=' || e.key === 'Enter') {
+                e.preventDefault(); // 防止 Enter 觸發按鈕點擊
+                compute();
+            }
+            if (e.key === 'Backspace') deleteNumber();
+            if (e.key === 'Escape') clearDisplay();
+            if (e.key === '+' || e.key === '-' || e.key === '*' || e.key === '/') {
+                chooseOperation(e.key);
+            }
+        });
+
+    </script>
+</body>
+</html>
